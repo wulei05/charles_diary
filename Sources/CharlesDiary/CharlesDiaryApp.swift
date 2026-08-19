@@ -10,9 +10,11 @@ struct CharlesDiaryApp: App {
                 .environmentObject(state)
                 .frame(width: 420, height: 520)
                 .onAppear {
-                    PermissionsManager.requestAccessibility()
-                    Task { await PermissionsManager.requestNotifications() }
-                    state.startSampling()
+                    if !state.isSampling {
+                        PermissionsManager.requestAccessibility()
+                        Task { await PermissionsManager.requestNotifications() }
+                        state.startSampling()
+                    }
                 }
         }
         .menuBarExtraStyle(.window)

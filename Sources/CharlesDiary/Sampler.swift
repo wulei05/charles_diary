@@ -66,7 +66,9 @@ final class Sampler {
         guard AXUIElementCopyAttributeValue(appEl, kAXFocusedWindowAttribute as CFString, &win) == .success,
               let window = win else { return nil }
         var title: AnyObject?
-        guard AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title) == .success
+        // Safe to force-cast: AX calls return AXUIElement if win is non-nil
+        let axWin = window as! AXUIElement
+        guard AXUIElementCopyAttributeValue(axWin, kAXTitleAttribute as CFString, &title) == .success
         else { return nil }
         return title as? String
     }
