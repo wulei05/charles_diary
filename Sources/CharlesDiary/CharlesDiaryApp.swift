@@ -14,6 +14,7 @@ struct CharlesDiaryApp: App {
                         PermissionsManager.requestAccessibility()
                         Task { await PermissionsManager.requestNotifications() }
                         state.startSampling()
+                        state.startScheduler()
                     }
                 }
         }

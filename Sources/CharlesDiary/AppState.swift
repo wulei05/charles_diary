@@ -7,6 +7,7 @@ final class AppState: ObservableObject {
     @Published var aiSettings: AISettings
     let sampler: Sampler
     @Published var isSampling = false
+    var scheduler: Scheduler
 
     init() {
         let fm = FileManager.default
@@ -23,16 +24,63 @@ final class AppState: ObservableObject {
         if let saved = UserDefaults.standard.string(forKey: "ai_base_url") { settings.baseURL = saved }
         if let saved = UserDefaults.standard.string(forKey: "ai_model") { settings.model = saved }
         self.aiSettings = settings
+
+        self.scheduler = Scheduler(
+            morning: DateComponents(hour: 8, minute: 0),
+            evening: DateComponents(hour: 21, minute: 0),
+            onMorning: {}, onEvening: {})
     }
 
     func startSampling() { sampler.start(); isSampling = true }
     func stopSampling() { sampler.stop(); isSampling = false }
+
+    func startScheduler() {
+        scheduler = Scheduler(
+            morning: DateComponents(hour: 8, minute: 0),
+            evening: DateComponents(hour: 21, minute: 0),
+            onMorning: { [weak self] in Task { _ = await self?.generateMorningReport() } },
+            onEvening: { [weak self] in Task { _ = await self?.generateEveningReport() } })
+        scheduler.start()
+    }
 
     func saveAISettings(_ s: AISettings) {
         aiSettings = s
         UserDefaults.standard.set(s.baseURL, forKey: "ai_base_url")
         UserDefaults.standard.set(s.model, forKey: "ai_model")
         Keychain.set("ai_api_key", value: s.apiKey)
+    }
+}
+
+extension AppState {
+    func generateEveningReport() async -> Result<Report, Error> {
+        do {
+            let day = Store.dayString(Date())
+            let intervals = try store.intervals(on: day)
+            let summary = Aggregator.summarize(intervals)
+            let gen = ReportGenerator(client: OpenAICompatibleClient(settings: aiSettings))
+            let content = try await gen.eveningReport(activitySummary: summary)
+            var report = Report(kind: .evening, day: day, contentMarkdown: content)
+            try store.saveReport(&report)
+            Scheduler.notify(title: "Evening review ready", body: "Tap the menu bar to see what you did today.")
+            return .success(report)
+        } catch { return .failure(error) }
+    }
+
+    func generateMorningReport() async -> Result<Report, Error> {
+        do {
+            let today = Date()
+            let day = Store.dayString(today)
+            let from = Calendar.current.date(byAdding: .day, value: -3, to: today)!
+            let intervals = try store.intervals(from: from, to: today)
+            let summary = Aggregator.summarize(intervals)
+            let todos = try store.openTodos()
+            let gen = ReportGenerator(client: OpenAICompatibleClient(settings: aiSettings))
+            let content = try await gen.morningReport(recentSummary: summary, todos: todos)
+            var report = Report(kind: .morning, day: day, contentMarkdown: content)
+            try store.saveReport(&report)
+            Scheduler.notify(title: "Morning plan ready", body: "Tap the menu bar to see today's plan.")
+            return .success(report)
+        } catch { return .failure(error) }
     }
 }
 
