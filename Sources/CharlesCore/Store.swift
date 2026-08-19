@@ -77,3 +77,38 @@ public final class Store {
         }
     }
 }
+
+public extension Store {
+    func addTodo(_ todo: inout Todo) throws {
+        try dbQueue.write { db in try todo.insert(db) }
+    }
+    func setTodoDone(id: Int64, done: Bool, at date: Date) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE todos SET done = ?, doneTs = ? WHERE id = ?",
+                           arguments: [done, done ? date : nil, id])
+        }
+    }
+    func deleteTodo(id: Int64) throws {
+        _ = try dbQueue.write { db in try Todo.deleteOne(db, id: id) }
+    }
+    func openTodos() throws -> [Todo] {
+        try dbQueue.read { db in
+            try Todo.filter(Column("done") == false).order(Column("createdTs")).fetchAll(db)
+        }
+    }
+    func allTodos() throws -> [Todo] {
+        try dbQueue.read { db in try Todo.order(Column("createdTs").desc).fetchAll(db) }
+    }
+    func saveReport(_ report: inout Report) throws {
+        try dbQueue.write { db in try report.insert(db) }
+    }
+    func report(kind: ReportKind, day: String) throws -> Report? {
+        try dbQueue.read { db in
+            try Report.filter(Column("kind") == kind.rawValue && Column("day") == day)
+                .order(Column("createdTs").desc).fetchOne(db)
+        }
+    }
+    func recentReports(limit: Int) throws -> [Report] {
+        try dbQueue.read { db in try Report.order(Column("createdTs").desc).limit(limit).fetchAll(db) }
+    }
+}
