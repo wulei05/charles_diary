@@ -26,10 +26,10 @@ struct ContentView: View {
     @EnvironmentObject var state: AppState
     var body: some View {
         TabView {
-            Text("Today").tabItem { Label("Today", systemImage: "clock") }
-            Text("Reports").tabItem { Label("Reports", systemImage: "doc.text") }
-            Text("Todos").tabItem { Label("Todos", systemImage: "checklist") }
-            Text("Settings").tabItem { Label("Settings", systemImage: "gearshape") }
+            TodayView().tabItem { Label("Today", systemImage: "clock") }
+            ReportsView().tabItem { Label("Reports", systemImage: "doc.text") }
+            TodosView().tabItem { Label("Todos", systemImage: "checklist") }
+            SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }
         }
         .padding(8)
     }
