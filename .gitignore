@@ -3,8 +3,7 @@
 .swiftpm/
 
 # Build output (bundle.sh assembles the .app here)
-build/
-Build/CharlesDiary.app/
+dist/
 *.app/
 
 # macOS

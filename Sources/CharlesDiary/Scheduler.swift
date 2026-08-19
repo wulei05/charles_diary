@@ -9,6 +9,9 @@ final class Scheduler {
     private var timer: Timer?
     private var lastMorningDay: String?
     private var lastEveningDay: String?
+    private let dayFormatter: DateFormatter = {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f
+    }()
 
     init(morning: DateComponents, evening: DateComponents,
          onMorning: @escaping () -> Void, onEvening: @escaping () -> Void) {
@@ -27,14 +30,21 @@ final class Scheduler {
     private func tick() {
         let cal = Calendar.current
         let now = Date()
-        let day = { () -> String in
-            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: now)
-        }()
-        let comps = cal.dateComponents([.hour, .minute], from: now)
-        if comps.hour == morning.hour, comps.minute == morning.minute, lastMorningDay != day {
+        let day = dayFormatter.string(from: now)
+
+        // Build today's target Date for morning
+        var morningComps = cal.dateComponents([.year, .month, .day], from: now)
+        morningComps.hour = morning.hour; morningComps.minute = morning.minute; morningComps.second = 0
+        if let morningTarget = cal.date(from: morningComps),
+           now >= morningTarget, lastMorningDay != day {
             lastMorningDay = day; onMorning()
         }
-        if comps.hour == evening.hour, comps.minute == evening.minute, lastEveningDay != day {
+
+        // Build today's target Date for evening
+        var eveningComps = cal.dateComponents([.year, .month, .day], from: now)
+        eveningComps.hour = evening.hour; eveningComps.minute = evening.minute; eveningComps.second = 0
+        if let eveningTarget = cal.date(from: eveningComps),
+           now >= eveningTarget, lastEveningDay != day {
             lastEveningDay = day; onEvening()
         }
     }

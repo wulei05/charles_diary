@@ -19,7 +19,7 @@ struct ReportsView: View {
             List(reports) { r in
                 VStack(alignment: .leading) {
                     Text("\(r.kind.rawValue.capitalized) — \(r.day)").bold()
-                    Text(r.contentMarkdown).font(.caption)
+                    Text(.init(r.contentMarkdown)).font(.caption)
                 }
             }
         }
