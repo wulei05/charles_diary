@@ -1,0 +1,11 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Build output (bundle.sh assembles the .app here)
+build/
+Build/CharlesDiary.app/
+*.app/
+
+# macOS
+.DS_Store
