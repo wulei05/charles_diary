@@ -5,6 +5,8 @@ import CharlesCore
 final class AppState: ObservableObject {
     let store: Store
     @Published var aiSettings: AISettings
+    let sampler: Sampler
+    @Published var isSampling = false
 
     init() {
         let fm = FileManager.default
@@ -14,6 +16,7 @@ final class AppState: ObservableObject {
         let dbPath = dir.appendingPathComponent("charles.sqlite").path
         // Store.open throws only on unrecoverable DB errors; crash early is acceptable at launch.
         self.store = try! Store.open(path: dbPath)
+        self.sampler = Sampler(store: self.store)
 
         var settings = AISettings.deepseekDefault
         settings.apiKey = Keychain.get("ai_api_key") ?? ""
@@ -21,6 +24,9 @@ final class AppState: ObservableObject {
         if let saved = UserDefaults.standard.string(forKey: "ai_model") { settings.model = saved }
         self.aiSettings = settings
     }
+
+    func startSampling() { sampler.start(); isSampling = true }
+    func stopSampling() { sampler.stop(); isSampling = false }
 
     func saveAISettings(_ s: AISettings) {
         aiSettings = s
