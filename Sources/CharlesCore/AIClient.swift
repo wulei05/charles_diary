@@ -64,4 +64,12 @@ public struct ReportGenerator {
             "Recent activity (last few days):\n\(recentSummary)\n\nCurrent todos:\n\(todoText)\n\nWrite the morning plan.")
         return try await client.complete(messages: [system, user])
     }
+
+    public func weeklyReport(activitySummary: String, dailyReports: String) async throws -> String {
+        let system = ChatMessage(role: "system", content:
+            "You are a concise productivity assistant. Given a week of computer-activity summary and the user's daily reviews, write a weekly summary in Markdown: main themes and accomplishments, time distribution, notable progress, and 2-3 suggestions for next week. Group by theme, be specific, no fluff.")
+        let user = ChatMessage(role: "user", content:
+            "This week's aggregated activity:\n\(activitySummary)\n\nThis week's daily reviews:\n\(dailyReports)\n\nWrite the weekly summary.")
+        return try await client.complete(messages: [system, user])
+    }
 }
