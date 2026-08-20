@@ -35,7 +35,7 @@ public struct Todo: Codable, FetchableRecord, MutablePersistableRecord, Identifi
     }
 }
 
-public enum ReportKind: String, Codable { case morning, evening }
+public enum ReportKind: String, Codable { case morning, evening, weekly }
 
 public struct Report: Codable, FetchableRecord, MutablePersistableRecord, Identifiable, Equatable {
     public var id: Int64?
@@ -79,4 +79,18 @@ public struct ChatMessage: Codable, Equatable {
     public var role: String
     public var content: String
     public init(role: String, content: String) { self.role = role; self.content = content }
+}
+
+/// A user-configured shell command whose output enriches the daily reports.
+public struct CLISource: Codable, FetchableRecord, MutablePersistableRecord, Identifiable, Equatable {
+    public var id: Int64?
+    public var label: String
+    public var command: String
+    public var enabled: Bool
+    public var createdTs: Date
+    public static let databaseTableName = "cli_sources"
+    public mutating func didInsert(_ inserted: InsertionSuccess) { id = inserted.rowID }
+    public init(id: Int64? = nil, label: String, command: String, enabled: Bool = true, createdTs: Date = Date()) {
+        self.id = id; self.label = label; self.command = command; self.enabled = enabled; self.createdTs = createdTs
+    }
 }

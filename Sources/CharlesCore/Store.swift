@@ -46,6 +46,15 @@ public final class Store {
                 t.column("createdTs", .datetime).notNull()
             }
         }
+        m.registerMigration("v2") { db in
+            try db.create(table: "cli_sources") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("label", .text).notNull()
+                t.column("command", .text).notNull()
+                t.column("enabled", .boolean).notNull().defaults(to: true)
+                t.column("createdTs", .datetime).notNull()
+            }
+        }
         return m
     }
 
@@ -110,5 +119,30 @@ public extension Store {
     }
     func recentReports(limit: Int) throws -> [Report] {
         try dbQueue.read { db in try Report.order(Column("createdTs").desc).limit(limit).fetchAll(db) }
+    }
+}
+
+public extension Store {
+    func addCLISource(_ source: inout CLISource) throws {
+        try dbQueue.write { db in try source.insert(db) }
+    }
+    func updateCLISource(_ source: CLISource) throws {
+        try dbQueue.write { db in try source.update(db) }
+    }
+    func setCLISourceEnabled(id: Int64, enabled: Bool) throws {
+        try dbQueue.write { db in
+            try db.execute(sql: "UPDATE cli_sources SET enabled = ? WHERE id = ?", arguments: [enabled, id])
+        }
+    }
+    func deleteCLISource(id: Int64) throws {
+        _ = try dbQueue.write { db in try CLISource.deleteOne(db, id: id) }
+    }
+    func cliSources() throws -> [CLISource] {
+        try dbQueue.read { db in try CLISource.order(Column("createdTs")).fetchAll(db) }
+    }
+    func enabledCLISources() throws -> [CLISource] {
+        try dbQueue.read { db in
+            try CLISource.filter(Column("enabled") == true).order(Column("createdTs")).fetchAll(db)
+        }
     }
 }
